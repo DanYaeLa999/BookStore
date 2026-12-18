@@ -1,5 +1,5 @@
 import { Response } from 'express';
-import { isMongoConnected } from '../config/db.ts';
+import { isMongoPersistenceEnabled } from '../config/db.ts';
 import { generateObjectId, loadStore, runStoreTransaction } from '../config/store.ts';
 import { AuthenticatedRequest } from '../middleware/authMiddleware.ts';
 import { BookModel } from '../models/Book.ts';
@@ -11,7 +11,7 @@ import { AdminActivityModel } from '../models/AdminActivity.ts';
 
 export async function getAdminAnalytics(_req: AuthenticatedRequest, res: Response): Promise<void> {
   try {
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const [revenueAgg, totalOrders, pendingVerificationCount, lowStockBooks, recentOrders, methodAgg] =
         await Promise.all([
           OrderModel.aggregate([
@@ -88,7 +88,7 @@ export async function getAdminAnalytics(_req: AuthenticatedRequest, res: Respons
 
 export async function getCoupons(_req: AuthenticatedRequest, res: Response): Promise<void> {
   try {
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const coupons = await CouponModel.find().sort({ createdAt: -1 });
       res.json({ coupons });
       return;
@@ -116,7 +116,7 @@ export async function createCoupon(req: AuthenticatedRequest, res: Response): Pr
 
     const normalized = code.trim().toUpperCase();
 
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const coupon = await CouponModel.create({
         code: normalized,
         discountPercentage: Number(discountPercentage),
@@ -159,7 +159,7 @@ export async function createCoupon(req: AuthenticatedRequest, res: Response): Pr
 export async function toggleCoupon(req: AuthenticatedRequest, res: Response): Promise<void> {
   try {
     const { id } = req.params;
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const coupon = await CouponModel.findById(id);
       if (!coupon) {
         res.status(404).json({ message: 'Coupon not found.' });
@@ -189,7 +189,7 @@ export async function toggleCoupon(req: AuthenticatedRequest, res: Response): Pr
 }
 
 export async function getCustomers(_req: AuthenticatedRequest, res: Response): Promise<void> {
-  if (!isMongoConnected()) {
+  if (!isMongoPersistenceEnabled()) {
     const db = loadStore();
     res.json({ customers: db.users.filter((u) => u.role === 'customer') });
     return;
@@ -205,7 +205,7 @@ export async function updateCustomerStatus(req: AuthenticatedRequest, res: Respo
     res.status(400).json({ message: 'Account status must be active or suspended.' });
     return;
   }
-  if (!isMongoConnected()) {
+  if (!isMongoPersistenceEnabled()) {
     await runStoreTransaction((db) => {
       const user = db.users.find((u) => u._id === id && u.role === 'customer');
       if (!user) throw Object.assign(new Error('Customer not found.'), { status: 404 });
@@ -235,7 +235,7 @@ export async function getReports(req: AuthenticatedRequest, res: Response): Prom
     res.status(400).json({ message: 'Invalid start/end date range.' });
     return;
   }
-  if (!isMongoConnected()) {
+  if (!isMongoPersistenceEnabled()) {
     const db = loadStore();
     const orders = db.orders.filter((o) => new Date(o.createdAt) >= start && new Date(o.createdAt) <= end);
     const paid = orders.filter((o) => o.isPaid && o.orderStatus !== 'Cancelled');
@@ -252,7 +252,7 @@ export async function getReports(req: AuthenticatedRequest, res: Response): Prom
 }
 
 export async function getInventoryHistory(_req: AuthenticatedRequest, res: Response): Promise<void> {
-  if (!isMongoConnected()) {
+  if (!isMongoPersistenceEnabled()) {
     res.json({ adjustments: [] });
     return;
   }
@@ -261,7 +261,7 @@ export async function getInventoryHistory(_req: AuthenticatedRequest, res: Respo
 }
 
 export async function getAdminActivity(_req: AuthenticatedRequest, res: Response): Promise<void> {
-  if (!isMongoConnected()) {
+  if (!isMongoPersistenceEnabled()) {
     res.json({ activity: [] });
     return;
   }

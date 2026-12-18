@@ -1,9 +1,11 @@
 import { Request, Response } from 'express';
 import type { PipelineStage } from 'mongoose';
-import { isMongoConnected } from '../config/db.ts';
+import { isMongoPersistenceEnabled } from '../config/db.ts';
 import { generateObjectId, loadStore, runStoreTransaction } from '../config/store.ts';
 import { AuthenticatedRequest } from '../middleware/authMiddleware.ts';
 import { BookModel } from '../models/Book.ts';
+import { CouponModel } from '../models/Coupon.ts';
+import { OrderModel } from '../models/Order.ts';
 
 export async function getBooks(req: Request, res: Response): Promise<void> {
   try {
@@ -13,7 +15,7 @@ export async function getBooks(req: Request, res: Response): Promise<void> {
     const page = Math.max(1, Number.parseInt(String(req.query.page || '1'), 10) || 1);
     const limit = Math.min(50, Math.max(1, Number.parseInt(String(req.query.limit || '12'), 10) || 12));
 
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const filter: Record<string, unknown> = {};
       if (category && category !== 'All') filter.category = category;
       if (q) {
@@ -55,18 +57,93 @@ export async function getBooks(req: Request, res: Response): Promise<void> {
 
       pipeline.push({ $skip: (page - 1) * limit }, { $limit: limit });
       const books = await BookModel.aggregate(pipeline);
-      const categories = await BookModel.distinct('category');
+      const [categoryRows, newArrivals, salesRows, featuredCoupon] = await Promise.all([
+        BookModel.aggregate([
+          { $sort: { createdAt: -1 } },
+          {
+            $group: {
+              _id: '$category',
+              count: { $sum: 1 },
+              coverImageUrl: { $first: '$coverImageUrl' },
+            },
+          },
+          { $sort: { _id: 1 } },
+        ]),
+        BookModel.find().sort({ createdAt: -1 }).limit(8).lean(),
+        OrderModel.aggregate([
+          { $match: { orderStatus: { $ne: 'Cancelled' } } },
+          { $unwind: '$orderItems' },
+          {
+            $group: {
+              _id: '$orderItems.book',
+              soldCount: { $sum: '$orderItems.qty' },
+            },
+          },
+          { $sort: { soldCount: -1, _id: 1 } },
+          { $limit: 8 },
+        ]),
+        CouponModel.findOne({
+          isActive: true,
+          expiryDate: { $gt: new Date() },
+          $expr: { $lt: ['$usedCount', '$usageLimit'] },
+        })
+          .sort({ discountPercentage: -1, expiryDate: 1 })
+          .select('code discountPercentage')
+          .lean(),
+      ]);
+      const bestSellerDocs = salesRows.length
+        ? await BookModel.find({ _id: { $in: salesRows.map((row) => row._id) } }).lean()
+        : [];
+      const bestSellerById = new Map(bestSellerDocs.map((book) => [String(book._id), book]));
+      const bestSellers = salesRows.flatMap((row) => {
+        const book = bestSellerById.get(String(row._id));
+        return book ? [book] : [];
+      });
+      const categories = categoryRows.map((row) => row._id as string);
       res.json({
         books,
         categories,
+        categorySummaries: categoryRows.map((row) => ({
+          name: row._id,
+          count: row.count,
+          coverImageUrl: row.coverImageUrl,
+        })),
+        newArrivals,
+        bestSellers,
+        featuredCoupon: featuredCoupon
+          ? {
+              code: featuredCoupon.code,
+              discountPercentage: featuredCoupon.discountPercentage,
+            }
+          : null,
         pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
       });
       return;
     }
 
     const db = loadStore();
-    const categories = Array.from(new Set(db.books.map((b) => b.category)));
-    let filtered = [...db.books];
+    const allBooks = db.books.map((book) => {
+      const numReviews = book.reviews.length;
+      const rating = numReviews
+        ? book.reviews.reduce((sum, review) => sum + review.rating, 0) / numReviews
+        : 0;
+      return { ...book, rating, numReviews };
+    });
+    const categoryMap = new Map<string, { count: number; coverImageUrl: string }>();
+    for (const book of allBooks) {
+      const summary = categoryMap.get(book.category);
+      if (summary) {
+        summary.count += 1;
+      } else {
+        categoryMap.set(book.category, { count: 1, coverImageUrl: book.coverImageUrl });
+      }
+    }
+    const categorySummaries = Array.from(categoryMap, ([name, summary]) => ({
+      name,
+      ...summary,
+    })).sort((a, b) => a.name.localeCompare(b.name));
+    const categories = categorySummaries.map((category) => category.name);
+    let filtered = [...allBooks];
 
     if (category && category !== 'All') filtered = filtered.filter((b) => b.category === category);
     if (q) {
@@ -75,14 +152,6 @@ export async function getBooks(req: Request, res: Response): Promise<void> {
         [b.title, b.author, b.isbn, b.category].some((value) => value.toLowerCase().includes(needle))
       );
     }
-
-    filtered = filtered.map((book) => {
-      const numReviews = book.reviews.length;
-      const rating = numReviews
-        ? book.reviews.reduce((sum, review) => sum + review.rating, 0) / numReviews
-        : 0;
-      return { ...book, rating, numReviews };
-    });
 
     if (sort === 'price-asc') {
       filtered.sort((a, b) => a.price - b.price);
@@ -99,9 +168,44 @@ export async function getBooks(req: Request, res: Response): Promise<void> {
 
     const total = filtered.length;
     const paged = filtered.slice((page - 1) * limit, page * limit);
+    const newArrivals = [...allBooks]
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, 8);
+    const salesByBook = new Map<string, number>();
+    for (const order of db.orders) {
+      if (order.orderStatus === 'Cancelled') continue;
+      for (const item of order.orderItems) {
+        salesByBook.set(item.book, (salesByBook.get(item.book) || 0) + item.qty);
+      }
+    }
+    const bestSellers = [...allBooks]
+      .filter((book) => salesByBook.has(book._id))
+      .sort(
+        (a, b) =>
+          (salesByBook.get(b._id) || 0) - (salesByBook.get(a._id) || 0) ||
+          b.rating - a.rating
+      )
+      .slice(0, 8);
+    const featuredCoupon = db.coupons
+      .filter(
+        (coupon) =>
+          coupon.isActive &&
+          new Date(coupon.expiryDate).getTime() > Date.now() &&
+          coupon.usedCount < coupon.usageLimit
+      )
+      .sort((a, b) => b.discountPercentage - a.discountPercentage)[0];
     res.json({
       books: paged,
       categories,
+      categorySummaries,
+      newArrivals,
+      bestSellers,
+      featuredCoupon: featuredCoupon
+        ? {
+            code: featuredCoupon.code,
+            discountPercentage: featuredCoupon.discountPercentage,
+          }
+        : null,
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
   } catch (err) {
@@ -112,7 +216,7 @@ export async function getBooks(req: Request, res: Response): Promise<void> {
 export async function getBookById(req: Request, res: Response): Promise<void> {
   try {
     const { id } = req.params;
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const book = await BookModel.findById(id);
       if (!book) {
         res.status(404).json({ message: 'Book not found.' });
@@ -153,7 +257,7 @@ export async function addBookReview(req: AuthenticatedRequest, res: Response): P
       return;
     }
 
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const book = await BookModel.findById(id);
       if (!book) {
         res.status(404).json({ message: 'Book not found.' });
@@ -236,6 +340,7 @@ export async function createBook(req: AuthenticatedRequest, res: Response): Prom
       isbn,
       description,
       price,
+      originalPrice,
       stockCount,
       category,
       coverImageUrl,
@@ -257,13 +362,17 @@ export async function createBook(req: AuthenticatedRequest, res: Response): Prom
       throw err;
     }
 
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const book = await BookModel.create({
         title: title.trim(),
         author: author.trim(),
         isbn: isbn.trim(),
         description: description.trim(),
         price: Number(price),
+        originalPrice:
+          originalPrice !== undefined && Number(originalPrice) > Number(price)
+            ? Number(originalPrice)
+            : undefined,
         stockCount: Number(stockCount ?? 0),
         category: category.trim(),
         coverImageUrl: finalCover,
@@ -289,6 +398,9 @@ export async function createBook(req: AuthenticatedRequest, res: Response): Prom
         isbn: String(isbn).trim(),
         description: String(description).trim(),
         price: Number(price),
+        ...(originalPrice !== undefined && Number(originalPrice) > Number(price)
+          ? { originalPrice: Number(originalPrice) }
+          : {}),
         stockCount: Math.max(0, Number(stockCount ?? 0)),
         category: String(category).trim(),
         coverImageUrl: finalCover,
@@ -319,7 +431,7 @@ export async function updateBook(req: AuthenticatedRequest, res: Response): Prom
     const uploadedCover = req.file ? `/uploads/covers/${req.file.filename}` : undefined;
     if (uploadedCover) updates.coverImageUrl = uploadedCover;
 
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const book = await BookModel.findById(id);
       if (!book) {
         res.status(404).json({ message: 'Book not found.' });
@@ -330,6 +442,11 @@ export async function updateBook(req: AuthenticatedRequest, res: Response): Prom
       if (updates.isbn !== undefined) book.isbn = String(updates.isbn).trim();
       if (updates.description !== undefined) book.description = String(updates.description).trim();
       if (updates.price !== undefined) book.price = Math.max(0, Number(updates.price));
+      if (updates.originalPrice !== undefined) {
+        const originalPrice = Number(updates.originalPrice);
+        if (originalPrice > book.price) book.originalPrice = originalPrice;
+        else book.originalPrice = undefined;
+      }
       if (updates.stockCount !== undefined) book.stockCount = Math.max(0, Number(updates.stockCount));
       if (updates.category !== undefined) book.category = String(updates.category).trim();
       if (updates.coverImageUrl !== undefined) book.coverImageUrl = String(updates.coverImageUrl).trim();
@@ -353,6 +470,11 @@ export async function updateBook(req: AuthenticatedRequest, res: Response): Prom
       if (updates.isbn !== undefined) book.isbn = String(updates.isbn).trim();
       if (updates.description !== undefined) book.description = String(updates.description).trim();
       if (updates.price !== undefined) book.price = Math.max(0, Number(updates.price));
+      if (updates.originalPrice !== undefined) {
+        const originalPrice = Number(updates.originalPrice);
+        if (originalPrice > book.price) book.originalPrice = originalPrice;
+        else delete book.originalPrice;
+      }
       if (updates.stockCount !== undefined) book.stockCount = Math.max(0, Number(updates.stockCount));
       if (updates.category !== undefined) book.category = String(updates.category).trim();
       if (updates.coverImageUrl !== undefined) {
@@ -377,7 +499,7 @@ export async function updateBook(req: AuthenticatedRequest, res: Response): Prom
 export async function deleteBook(req: AuthenticatedRequest, res: Response): Promise<void> {
   try {
     const { id } = req.params;
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const deleted = await BookModel.findByIdAndDelete(id);
       if (!deleted) {
         res.status(404).json({ message: 'Book not found.' });
@@ -413,7 +535,7 @@ export async function deleteBookReview(req: AuthenticatedRequest, res: Response)
 
     const { id } = req.params;
 
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const book = await BookModel.findById(id);
       if (!book) {
         res.status(404).json({ message: 'Book not found.' });

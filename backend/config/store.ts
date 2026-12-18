@@ -8,8 +8,9 @@ export interface StoreUser {
   name: string;
   email: string;
   password: string;
-  role: 'customer' | 'admin';
+  role: 'customer' | 'staff' | 'admin';
   isVerified: boolean;
+  accountStatus?: 'active' | 'suspended';
   otpHash: string | null;
   otpExpires: string | null;
   otpLastSentAt: string | null;
@@ -44,12 +45,13 @@ export interface StoreBook {
   isbn: string;
   description: string;
   price: number;
+  originalPrice?: number;
   stockCount: number;
   category: string;
   coverImageUrl: string;
   publisher: string;
   language: string;
-  pages: number;
+  pages: number | null;
   reviews: StoreReview[];
   rating: number;
   numReviews: number;
@@ -119,6 +121,17 @@ export interface StoreDatabase {
   coupons: StoreCoupon[];
 }
 
+export const LEGACY_SAMPLE_ISBN_BY_ISBN: Record<string, string> = {
+  '9780141439518': '978-99971-42-01-4',
+  '9780141439471': '978-99971-42-02-1',
+  '9780141439761': '978-99971-42-03-8',
+  '9780140439076': '978-99971-42-04-5',
+  '9780141439846': '978-99971-42-05-2',
+  '9780141439976': '978-99971-42-06-9',
+};
+
+let cachedSeedBooks: StoreBook[] | undefined;
+
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const DATA_FILE = path.join(DATA_DIR, 'bookhaven-db.json');
 const SLIPS_DIR = path.resolve(process.cwd(), 'uploads', 'slips');
@@ -174,8 +187,9 @@ export function buildSeedData(): StoreDatabase {
   const futureIso = (daysAhead = 90) => new Date(now.getTime() + daysAhead * 86400000).toISOString();
   const pastIso = (daysAgo = 10) => new Date(now.getTime() - daysAgo * 86400000).toISOString();
 
-  const customerPassword = bcrypt.hashSync('Customer123!', 10);
-  const adminPassword = bcrypt.hashSync('Admin123!', 10);
+  const demoAccountsAllowed = process.env.NODE_ENV !== 'production';
+  const customerPassword = process.env.LOCAL_DEMO_CUSTOMER_PASSWORD?.trim();
+  const adminPassword = process.env.LOCAL_DEMO_ADMIN_PASSWORD?.trim();
   const slipUrl = createSampleSlipImage();
 
   const customerId = '66f100000000000000000001';
@@ -190,12 +204,13 @@ export function buildSeedData(): StoreDatabase {
     '66f200000000000000000006',
   ];
 
-  const users: StoreUser[] = [
-    {
+  const users: StoreUser[] = [];
+  if (demoAccountsAllowed && customerPassword) {
+    users.push({
       _id: customerId,
       name: 'Aye Chan Moe',
       email: 'aye@bookhaven.mm',
-      password: customerPassword,
+      password: bcrypt.hashSync(customerPassword, 10),
       role: 'customer',
       isVerified: true,
       otpHash: null,
@@ -214,12 +229,14 @@ export function buildSeedData(): StoreDatabase {
       },
       createdAt: iso(30),
       updatedAt: iso(2),
-    },
-    {
+    });
+  }
+  if (demoAccountsAllowed && adminPassword) {
+    users.push({
       _id: adminId,
       name: 'Thant Zin Oo',
       email: 'admin@bookhaven.mm',
-      password: adminPassword,
+      password: bcrypt.hashSync(adminPassword, 10),
       role: 'admin',
       isVerified: true,
       otpHash: null,
@@ -238,82 +255,64 @@ export function buildSeedData(): StoreDatabase {
       },
       createdAt: iso(60),
       updatedAt: iso(1),
-    },
-  ];
+    });
+  }
 
   const books: StoreBook[] = [
     {
       _id: bookIds[0],
-      title: 'Temple & Trace: A Journey in Stone',
-      author: 'Elara Vance',
-      isbn: '978-99971-42-01-4',
+      title: 'Pride and Prejudice',
+      author: 'Jane Austen',
+      isbn: '9780141439518',
       description:
-        'An architectural and cultural study exploring centuries-old masonry, terracotta reliefs, and sacred temple courtyards across Southeast Asia and the Bagan plains. Printed on archival ivory cotton stock with annotated line drawings.',
-      price: 28500,
+        'Jane Austen’s classic novel follows Elizabeth Bennet and Fitzwilliam Darcy as first impressions, family expectations, and social rank shape their search for happiness.',
+      price: 18000,
       stockCount: 14,
-      category: 'History & Heritage',
-      coverImageUrl: '/src/assets/images/cover_irrawaddy_chronicles_1794943512999.jpg',
-      publisher: 'Irrawaddy Heritage Press',
+      category: 'Literary Fiction',
+      coverImageUrl: '/src/assets/images/classics/pride-and-prejudice.svg',
+      publisher: 'Penguin Classics',
       language: 'English',
-      pages: 312,
-      reviews: [
-        {
-          _id: 'rev-1',
-          user: customerId,
-          name: 'Aye Chan Moe',
-          rating: 5,
-          comment: 'The linen binding and measured architectural plates make this a centerpiece on my desk.',
-          createdAt: iso(12),
-        },
-      ],
-      rating: 5,
-      numReviews: 1,
+      pages: 480,
+      reviews: [],
+      rating: 0,
+      numReviews: 0,
       createdAt: iso(40),
       updatedAt: iso(5),
     },
     {
       _id: bookIds[1],
-      title: 'The Silent Reach',
-      author: 'Nora Elliott',
-      isbn: '978-99971-42-02-1',
+      title: 'Frankenstein',
+      author: 'Mary Shelley',
+      isbn: '9780141439471',
       description:
-        'Set along misted monsoon riverbanks and botanical conservatories, this literary novel traces two generations of botanists cataloging vanishing highland flora while confronting unspoken family histories.',
-      price: 22000,
+        'Mary Shelley’s landmark Gothic novel tells the story of Victor Frankenstein and the life he brings into being, exploring ambition, responsibility, and isolation.',
+      price: 20000,
       stockCount: 3,
       category: 'Literary Fiction',
-      coverImageUrl: '/src/assets/images/cover_monsoon_letters_1794943512864.jpg',
-      publisher: 'Pansodan Literary House',
+      coverImageUrl: '/src/assets/images/classics/frankenstein.svg',
+      publisher: 'Penguin Classics',
       language: 'English',
-      pages: 276,
-      reviews: [
-        {
-          _id: 'rev-2',
-          user: customerId,
-          name: 'Aye Chan Moe',
-          rating: 5,
-          comment: 'Quiet, atmospheric prose that stays with you long after the final chapter.',
-          createdAt: iso(8),
-        },
-      ],
-      rating: 5,
-      numReviews: 1,
+      pages: 288,
+      reviews: [],
+      rating: 0,
+      numReviews: 0,
       createdAt: iso(32),
       updatedAt: iso(3),
     },
     {
       _id: bookIds[2],
-      title: 'Modern Colonnade: Architectural Form',
-      author: 'Elias Vance',
-      isbn: '978-99971-42-03-8',
+      title: 'Alice’s Adventures in Wonderland',
+      author: 'Lewis Carroll',
+      isbn: '9780141439761',
       description:
-        'A visual monograph examining heritage colonnades, shaded verandas, and tropical masonry ventilation strategies in historic downtown Yangon and coastal port cities.',
-      price: 36500,
+        'Lewis Carroll’s enduring fantasy follows Alice down a rabbit hole into a curious world of wordplay, peculiar creatures, and wonderfully unexpected adventures.',
+      price: 16000,
       stockCount: 9,
-      category: 'Architecture & Design',
-      coverImageUrl: '/src/assets/images/cover_yangon_architecture_1794943514779.jpg',
-      publisher: 'Studio Press Yangon',
-      language: 'English / Myanmar',
-      pages: 248,
+      category: 'Literary Fiction',
+      coverImageUrl: '/src/assets/images/classics/alice-in-wonderland.svg',
+      publisher: 'Penguin Classics',
+      language: 'English',
+      pages: 224,
       reviews: [],
       rating: 0,
       numReviews: 0,
@@ -322,18 +321,18 @@ export function buildSeedData(): StoreDatabase {
     },
     {
       _id: bookIds[3],
-      title: 'Structural Systems & Design',
-      author: 'Dr. Elias Thorne & Jessica Chen',
-      isbn: '978-99971-42-04-5',
+      title: 'The Adventures of Sherlock Holmes',
+      author: 'Arthur Conan Doyle',
+      isbn: '9780140439076',
       description:
-        'A rigorous engineering reference covering load-bearing frameworks, resilient distributed architectures, and precision systems modeling for modern builders and technical leads.',
-      price: 42000,
+        'Twelve classic cases introduce Sherlock Holmes and Dr. Watson, from puzzling disappearances to ingenious crimes solved by observation and deduction.',
+      price: 22000,
       stockCount: 2,
-      category: 'Technology & Engineering',
-      coverImageUrl: '/src/assets/images/cover_systems_craft_1794943514381.jpg',
-      publisher: 'Technical Foundry Press',
+      category: 'Literary Fiction',
+      coverImageUrl: '/src/assets/images/classics/sherlock-holmes.svg',
+      publisher: 'Penguin Classics',
       language: 'English',
-      pages: 464,
+      pages: 320,
       reviews: [],
       rating: 0,
       numReviews: 0,
@@ -342,47 +341,38 @@ export function buildSeedData(): StoreDatabase {
     },
     {
       _id: bookIds[4],
-      title: 'The Artisanal Tea House',
-      author: 'Eliza Reed',
-      isbn: '978-99971-42-05-2',
+      title: 'Dracula',
+      author: 'Bram Stoker',
+      isbn: '9780141439846',
       description:
-        'Celebrating highland tea cultivation, fermented laphet traditions, and morning tea-table rituals from Shan State to Mandalay. Includes 48 recipes, botanical illustrations, and ceramicist profiles.',
-      price: 26000,
+        'Bram Stoker’s Gothic novel unfolds through journals and letters as Count Dracula’s dark influence reaches from Transylvania to Victorian England.',
+      price: 24000,
       stockCount: 18,
-      category: 'Culinary & Culture',
-      coverImageUrl: '/src/assets/images/cover_shan_tea_table_1794943514901.jpg',
-      publisher: 'Mandalay Hearth Editions',
-      language: 'English / Myanmar',
-      pages: 224,
-      reviews: [
-        {
-          _id: 'rev-3',
-          user: customerId,
-          name: 'Aye Chan Moe',
-          rating: 4,
-          comment: 'Wonderful photography and authentic Shan tea-table stories.',
-          createdAt: iso(6),
-        },
-      ],
-      rating: 4,
-      numReviews: 1,
+      category: 'Literary Fiction',
+      coverImageUrl: '/src/assets/images/classics/dracula.svg',
+      publisher: 'Penguin Classics',
+      language: 'English',
+      pages: 544,
+      reviews: [],
+      rating: 0,
+      numReviews: 0,
       createdAt: iso(18),
       updatedAt: iso(1),
     },
     {
       _id: bookIds[5],
-      title: 'Commerce Along the Delta',
-      author: 'Kyaw Min Htet',
-      isbn: '978-99971-42-06-9',
+      title: 'The Time Machine',
+      author: 'H. G. Wells',
+      isbn: '9780141439976',
       description:
-        'An accessible economic history and practical playbook detailing Myanmar merchant guilds, river trade corridors, digital payment adoption, and modern retail logistics.',
-      price: 19500,
+        'H. G. Wells’s pioneering science-fiction novella follows an inventor who travels far into the future and encounters the divided descendants of humanity.',
+      price: 15000,
       stockCount: 11,
-      category: 'Business & Economics',
-      coverImageUrl: '/src/assets/images/cover_irrawaddy_chronicles_1794943512999.jpg',
-      publisher: 'Delta Economic Review',
-      language: 'Myanmar / English',
-      pages: 290,
+      category: 'Technology & Systems',
+      coverImageUrl: '/src/assets/images/classics/the-time-machine.svg',
+      publisher: 'Penguin Classics',
+      language: 'English',
+      pages: 176,
       reviews: [],
       rating: 0,
       numReviews: 0,
@@ -401,9 +391,9 @@ export function buildSeedData(): StoreDatabase {
       orderItems: [
         {
           book: bookIds[2],
-          title: 'Modern Colonnade: Architectural Form',
-          author: 'Elias Vance',
-          coverImageUrl: '/src/assets/images/cover_yangon_architecture_1794943514779.jpg',
+          title: 'Alice’s Adventures in Wonderland',
+          author: 'Lewis Carroll',
+          coverImageUrl: '/src/assets/images/classics/alice-in-wonderland.svg',
           qty: 1,
           price: 36500,
         },
@@ -440,9 +430,9 @@ export function buildSeedData(): StoreDatabase {
       orderItems: [
         {
           book: bookIds[4],
-          title: 'The Artisanal Tea House',
-          author: 'Eliza Reed',
-          coverImageUrl: '/src/assets/images/cover_shan_tea_table_1794943514901.jpg',
+          title: 'Dracula',
+          author: 'Bram Stoker',
+          coverImageUrl: '/src/assets/images/classics/dracula.svg',
           qty: 2,
           price: 26000,
         },
@@ -483,9 +473,9 @@ export function buildSeedData(): StoreDatabase {
       orderItems: [
         {
           book: bookIds[0],
-          title: 'Temple & Trace: A Journey in Stone',
-          author: 'Elara Vance',
-          coverImageUrl: '/src/assets/images/cover_irrawaddy_chronicles_1794943512999.jpg',
+          title: 'Pride and Prejudice',
+          author: 'Jane Austen',
+          coverImageUrl: '/src/assets/images/classics/pride-and-prejudice.svg',
           qty: 1,
           price: 28500,
         },
@@ -553,6 +543,62 @@ export function buildSeedData(): StoreDatabase {
   return { users, books, orders, coupons };
 }
 
+export function migrateLegacySampleBooks(database: StoreDatabase): boolean {
+  cachedSeedBooks ??= buildSeedData().books;
+  const seedBooks = cachedSeedBooks;
+  const seededReviewIds = new Set(['rev-1', 'rev-2', 'rev-3']);
+  let changed = false;
+
+  for (const seedBook of seedBooks) {
+    const legacyIsbn = LEGACY_SAMPLE_ISBN_BY_ISBN[seedBook.isbn];
+    if (!legacyIsbn || database.books.some((book) => book.isbn === seedBook.isbn)) continue;
+
+    const existingBook = database.books.find((book) => book.isbn === legacyIsbn);
+    if (!existingBook) continue;
+
+    const reviews = existingBook.reviews.filter((review) => !seededReviewIds.has(review._id));
+    const rating =
+      reviews.length > 0
+        ? reviews.reduce((total, review) => total + review.rating, 0) / reviews.length
+        : 0;
+
+    Object.assign(existingBook, {
+      title: seedBook.title,
+      author: seedBook.author,
+      isbn: seedBook.isbn,
+      description: seedBook.description,
+      category: seedBook.category,
+      coverImageUrl: seedBook.coverImageUrl,
+      publisher: seedBook.publisher,
+      language: seedBook.language,
+      pages: seedBook.pages,
+      reviews,
+      rating,
+      numReviews: reviews.length,
+    });
+    changed = true;
+  }
+
+  const legacyOrderTitles: Record<string, StoreBook | undefined> = {
+    'Modern Colonnade: Architectural Form': seedBooks[2],
+    'The Artisanal Tea House': seedBooks[4],
+    'Temple & Trace: A Journey in Stone': seedBooks[0],
+  };
+  for (const order of database.orders) {
+    for (const item of order.orderItems) {
+      const seedBook = legacyOrderTitles[item.title];
+      if (!seedBook) continue;
+
+      item.title = seedBook.title;
+      item.author = seedBook.author;
+      item.coverImageUrl = seedBook.coverImageUrl;
+      changed = true;
+    }
+  }
+
+  return changed;
+}
+
 export function loadStore(): StoreDatabase {
   ensureDirectories();
   createSampleSlipImage();
@@ -563,11 +609,13 @@ export function loadStore(): StoreDatabase {
   }
   try {
     const raw = fs.readFileSync(DATA_FILE, 'utf-8');
-    return JSON.parse(raw) as StoreDatabase;
-  } catch {
-    const seeded = buildSeedData();
-    fs.writeFileSync(DATA_FILE, JSON.stringify(seeded, null, 2), 'utf-8');
-    return seeded;
+    const database = JSON.parse(raw) as StoreDatabase;
+    if (migrateLegacySampleBooks(database)) {
+      fs.writeFileSync(DATA_FILE, JSON.stringify(database, null, 2), 'utf-8');
+    }
+    return database;
+  } catch (err) {
+    throw new Error('Failed to load the existing local store; it was not overwritten.', { cause: err });
   }
 }
 

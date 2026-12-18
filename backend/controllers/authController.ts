@@ -2,10 +2,11 @@ import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
-import { isMongoConnected } from '../config/db.ts';
+import { isMongoPersistenceEnabled } from '../config/db.ts';
 import { generateObjectId, loadStore, runStoreTransaction } from '../config/store.ts';
 import { AuthenticatedRequest, signAuthToken } from '../middleware/authMiddleware.ts';
 import { UserModel } from '../models/User.ts';
+import { BookModel } from '../models/Book.ts';
 import { sendOtpEmail } from '../utils/sendEmail.ts';
 
 const OTP_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes
@@ -42,7 +43,7 @@ export async function registerUser(req: Request, res: Response): Promise<void> {
     const trimmedName = name.trim();
     const now = Date.now();
 
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const existing = await UserModel.findOne({ email: normalizedEmail }).select(
         '+otpLastSentAt +otpLockedUntil'
       );
@@ -225,7 +226,7 @@ export async function verifyOtp(req: Request, res: Response): Promise<void> {
     const cleanOtp = otp.trim();
     const now = Date.now();
 
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const user = await UserModel.findOne({ email: normalizedEmail }).select(
         '+otpHash +otpExpires +otpAttempts +otpLockedUntil'
       );
@@ -433,7 +434,7 @@ export async function resendOtp(req: Request, res: Response): Promise<void> {
     const otpExpires = new Date(now + OTP_EXPIRY_MS);
     const otpLastSentAt = new Date(now);
 
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const user = await UserModel.findOne({ email: normalizedEmail }).select(
         '+otpLastSentAt +otpLockedUntil'
       );
@@ -546,7 +547,7 @@ export async function loginUser(req: Request, res: Response): Promise<void> {
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const user = await UserModel.findOne({ email: normalizedEmail }).select('+password');
       if (!user || !(await user.comparePassword(password))) {
         res.status(401).json({ message: 'Invalid email or password.' });
@@ -631,7 +632,7 @@ export async function getProfile(req: AuthenticatedRequest, res: Response): Prom
       return;
     }
 
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const user = await UserModel.findById(req.user.id);
       if (!user) {
         res.status(404).json({ message: 'User not found.' });
@@ -691,7 +692,7 @@ export async function updateProfile(req: AuthenticatedRequest, res: Response): P
       };
     };
 
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const user = await UserModel.findById(req.user.id);
       if (!user) {
         res.status(404).json({ message: 'User not found.' });
@@ -752,7 +753,7 @@ export async function toggleWishlist(req: AuthenticatedRequest, res: Response): 
     }
     const { bookId } = req.params;
 
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const user = await UserModel.findById(req.user.id);
       if (!user) {
         res.status(404).json({ message: 'User not found.' });
@@ -789,5 +790,41 @@ export async function toggleWishlist(req: AuthenticatedRequest, res: Response): 
   } catch (err) {
     const error = err as Error & { status?: number };
     res.status(error.status || 500).json({ message: error.message || 'Wishlist update failed.' });
+  }
+}
+export async function getWishlist(req: AuthenticatedRequest, res: Response): Promise<void> {
+  try {
+    if (!req.user) {
+      res.status(401).json({ message: 'Not authorized.' });
+      return;
+    }
+
+    if (isMongoPersistenceEnabled()) {
+      const user = await UserModel.findById(req.user.id);
+      if (!user) {
+        res.status(404).json({ message: 'User not found.' });
+        return;
+      }
+      const wishlistIds = user.wishlist.map((id) => id.toString());
+      if (wishlistIds.length === 0) {
+        res.json({ books: [] });
+        return;
+      }
+      const books = await BookModel.find({ _id: { $in: wishlistIds } });
+      res.json({ books });
+      return;
+    }
+
+    const db = loadStore();
+    const user = db.users.find((u) => u._id === req.user!.id);
+    if (!user) {
+      res.status(404).json({ message: 'User not found.' });
+      return;
+    }
+    const wishlistIds = user.wishlist;
+    const books = db.books.filter((book) => wishlistIds.includes(book._id));
+    res.json({ books });
+  } catch (err) {
+    res.status(500).json({ message: (err as Error).message || 'Could not load wishlist.' });
   }
 }

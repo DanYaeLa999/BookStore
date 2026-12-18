@@ -16,12 +16,13 @@ export interface IBook extends Document {
   isbn: string;
   description: string;
   price: number;
+  originalPrice?: number;
   stockCount: number;
   category: string;
   coverImageUrl: string;
   publisher: string;
   language: string;
-  pages: number;
+  pages: number | null;
   reviews: IReview[];
   rating: number;
   numReviews: number;
@@ -91,6 +92,10 @@ const bookSchema = new Schema<IBook>(
       type: Number,
       required: [true, 'Price (MMK) is required'],
       min: [0, 'Price cannot be negative'],
+    },
+    originalPrice: {
+      type: Number,
+      min: [0, 'Original price cannot be negative'],
     },
     stockCount: {
       type: Number,

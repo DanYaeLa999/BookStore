@@ -1,6 +1,7 @@
+import { randomInt } from 'node:crypto';
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
-import { isMongoConnected } from '../config/db.ts';
+import { isMongoPersistenceEnabled } from '../config/db.ts';
 import { generateObjectId, loadStore, runStoreTransaction, StoreOrder } from '../config/store.ts';
 import { AuthenticatedRequest } from '../middleware/authMiddleware.ts';
 import { BookModel } from '../models/Book.ts';
@@ -13,10 +14,11 @@ function calculateDeliveryFee(subtotalAfterDiscount: number, city: string): numb
 }
 
 function makeOrderNumber(): string {
-  const num = Math.floor(1050 + Math.random() * 8900);
-  return `BH-2026-${num}`;
-}
+  const year = new Date().getFullYear();
+  const uniqueNumber = randomInt(100000000, 1000000000);
 
+  return `BH-${year}-${uniqueNumber}`;
+}
 export async function validateCoupon(req: Request, res: Response): Promise<void> {
   try {
     const { code } = req.body as { code?: string };
@@ -26,7 +28,7 @@ export async function validateCoupon(req: Request, res: Response): Promise<void>
     }
     const normalized = code.trim().toUpperCase();
 
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const coupon = await CouponModel.findOne({ code: normalized });
       if (!coupon || !coupon.isActive) {
         res.status(404).json({ message: 'Promo code is invalid or inactive.' });
@@ -136,7 +138,7 @@ export async function createOrder(req: AuthenticatedRequest, res: Response): Pro
 
     const paymentSlipUrl = req.file ? `/uploads/slips/${req.file.filename}` : undefined;
 
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const session = await mongoose.startSession();
       session.startTransaction();
       try {
@@ -341,7 +343,7 @@ export async function getMyOrders(req: AuthenticatedRequest, res: Response): Pro
       return;
     }
 
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const orders = await OrderModel.find({ user: req.user.id }).sort({ createdAt: -1 });
       res.json({ orders });
       return;
@@ -366,7 +368,7 @@ export async function cancelOrder(req: AuthenticatedRequest, res: Response): Pro
     }
     const { id } = req.params;
 
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const session = await mongoose.startSession();
       session.startTransaction();
       try {
@@ -446,7 +448,7 @@ export async function getAllOrders(req: AuthenticatedRequest, res: Response): Pr
   try {
     const statusFilter = (req.query.status as string | undefined)?.trim() || '';
 
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const filter: Record<string, unknown> = {};
       if (statusFilter && statusFilter !== 'All') {
         filter.orderStatus = statusFilter;
@@ -491,7 +493,7 @@ export async function verifyPayment(req: AuthenticatedRequest, res: Response): P
       return;
     }
 
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const session = await mongoose.startSession();
       session.startTransaction();
       try {
@@ -596,7 +598,7 @@ export async function updateOrderStatus(req: AuthenticatedRequest, res: Response
       return;
     }
 
-    if (isMongoConnected()) {
+    if (isMongoPersistenceEnabled()) {
       const order = await OrderModel.findById(id);
       if (!order) {
         res.status(404).json({ message: 'Order not found.' });
@@ -672,7 +674,7 @@ export async function requestOrderReturn(req: AuthenticatedRequest, res: Respons
     return;
   }
 
-  if (isMongoConnected()) {
+  if (isMongoPersistenceEnabled()) {
     const order = await OrderModel.findById(id);
     if (!order) { res.status(404).json({ message: 'Order not found.' }); return; }
     if (order.user.toString() !== req.user.id) { res.status(403).json({ message: 'You cannot request a return for another customer.' }); return; }
@@ -703,7 +705,7 @@ export async function resolveOrderReturn(req: AuthenticatedRequest, res: Respons
   const { action, reason } = req.body as { action?: 'approve' | 'reject'; reason?: string };
   if (!action || !['approve', 'reject'].includes(action)) { res.status(400).json({ message: 'Action must be approve or reject.' }); return; }
 
-  if (isMongoConnected()) {
+  if (isMongoPersistenceEnabled()) {
     const order = await OrderModel.findById(id);
     if (!order) { res.status(404).json({ message: 'Order not found.' }); return; }
     if (!order.returnRequest?.requested) { res.status(400).json({ message: 'No return request exists.' }); return; }

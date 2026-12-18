@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
+import { randomBytes } from 'crypto';
 import jwt from 'jsonwebtoken';
-import { isMongoConnected } from '../config/db.ts';
+import { isMongoPersistenceEnabled } from '../config/db.ts';
 import { loadStore } from '../config/store.ts';
 import { UserModel } from '../models/User.ts';
 
@@ -16,8 +17,22 @@ export interface AuthenticatedRequest extends Request {
   user?: AuthUserPayload;
 }
 
+const developmentJwtSecret = randomBytes(64).toString('base64url');
+
 export function getJwtSecret(): string {
-  return process.env.JWT_SECRET?.trim() || 'bookhaven_dev_jwt_secret_key_change_in_prod';
+  const secret = process.env.JWT_SECRET?.trim();
+  if (secret) {
+    if (process.env.NODE_ENV === 'production' && Buffer.byteLength(secret, 'utf8') < 32) {
+      throw new Error('JWT_SECRET must be at least 32 bytes in production.');
+    }
+    return secret;
+  }
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET is required in production.');
+  }
+
+  return developmentJwtSecret;
 }
 
 export function signAuthToken(user: AuthUserPayload): string {
@@ -39,11 +54,17 @@ export async function protect(
     return;
   }
 
-  const token = authHeader.split(' ')[1];
+  const token = authHeader.slice('Bearer '.length).trim();
+  let decoded: { id: string; role: string; email: string };
   try {
-    const decoded = jwt.verify(token, getJwtSecret()) as { id: string; role: string; email: string };
+    decoded = jwt.verify(token, getJwtSecret()) as { id: string; role: string; email: string };
+  } catch {
+    res.status(401).json({ message: 'Session expired or invalid token. Please sign in again.' });
+    return;
+  }
 
-    if (isMongoConnected()) {
+  try {
+    if (isMongoPersistenceEnabled()) {
       const user = await UserModel.findById(decoded.id).select('-password -otp -otpExpires');
       if (!user) {
         res.status(401).json({ message: 'User account no longer exists.' });
@@ -78,6 +99,10 @@ export async function protect(
       res.status(403).json({ message: 'Please verify your email OTP before continuing.' });
       return;
     }
+    if (user.accountStatus === 'suspended') {
+      res.status(403).json({ message: 'This account has been suspended.' });
+      return;
+    }
     req.user = {
       id: user._id,
       name: user.name,
@@ -87,7 +112,7 @@ export async function protect(
     };
     next();
   } catch {
-    res.status(401).json({ message: 'Session expired or invalid token. Please sign in again.' });
+    res.status(503).json({ message: 'Authentication service is temporarily unavailable.' });
   }
 }
 
@@ -98,6 +123,18 @@ export function adminOnly(
 ): void {
   if (!req.user || !['admin', 'staff'].includes(req.user.role)) {
     res.status(403).json({ message: 'Staff or administrator access required.' });
+    return;
+  }
+  next();
+}
+
+export function administratorOnly(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): void {
+  if (req.user?.role !== 'admin') {
+    res.status(403).json({ message: 'Administrator access required.' });
     return;
   }
   next();

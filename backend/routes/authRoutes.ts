@@ -5,6 +5,7 @@ import {
   registerUser,
   resendOtp,
   toggleWishlist,
+  getWishlist,
   updateProfile,
   verifyOtp,
 } from '../controllers/authController.ts';
@@ -47,6 +48,7 @@ router.post('/resend-otp', resendOtpLimiter, resendOtp);
 router.post('/login', loginLimiter, loginUser);
 router.get('/profile', protect, getProfile);
 router.put('/profile', protect, updateProfile);
+router.get('/wishlist', protect, getWishlist);
 router.post('/wishlist/:bookId', protect, toggleWishlist);
 
 export default router;
