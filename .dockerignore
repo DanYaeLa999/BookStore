@@ -1,0 +1,22 @@
+node_modules
+dist
+.git
+.env
+.env.*
+!.env.example
+data
+uploads
+npm-debug.log
+
+# Local backups and database archives
+*backup*
+*.pre-*
+*.archive
+*.archive.*
+*.dump
+*.bson
+
+# Local development files
+.DS_Store
+coverage
+.gitignore

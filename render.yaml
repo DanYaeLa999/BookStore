@@ -13,7 +13,15 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: RESEND_API_KEY
+      - key: MAIL_HOST
+        sync: false
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_REPLY_TO
         sync: false
       - key: EMAIL_FROM
         sync: false
