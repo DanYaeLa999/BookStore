@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { X, Mail, KeyRound, CheckCircle2, AlertCircle, RefreshCw } from 'lucide-react';
+import {
+  X,
+  Mail,
+  KeyRound,
+  CheckCircle2,
+  AlertCircle,
+  RefreshCw,
+  Eye,
+  EyeOff,
+} from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { apiRequest, setStoredToken } from '../lib/api';
 import { User } from '../types';
@@ -18,6 +27,7 @@ export function AuthModal({ isOpen, onClose, onAuthenticated }: AuthModalProps) 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
   const [secondsLeft, setSecondsLeft] = useState(300);
   const [resendCooldown, setResendCooldown] = useState(0);
@@ -189,18 +199,6 @@ export function AuthModal({ isOpen, onClose, onAuthenticated }: AuthModalProps) 
     }
   };
 
-  const fillDemo = (role: 'customer' | 'admin') => {
-    resetMessages();
-    setStep('login');
-    if (role === 'customer') {
-      setEmail('aye@bookhaven.mm');
-      setPassword('Customer123!');
-    } else {
-      setEmail('admin@bookhaven.mm');
-      setPassword('Admin123!');
-    }
-  };
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4"
@@ -208,9 +206,9 @@ export function AuthModal({ isOpen, onClose, onAuthenticated }: AuthModalProps) 
       aria-modal="true"
       aria-labelledby="auth-modal-title"
     >
-      <div className="w-full max-w-md bg-[#FAF9F6] border border-[#DED8CC] rounded-xl shadow-xl overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E5E0D8]">
-          <h2 id="auth-modal-title" className="font-display text-xl font-semibold text-[#18181B]">
+      <div className="max-h-[min(90dvh,44rem)] w-full max-w-md overflow-y-auto border border-bookhaven-line bg-bookhaven-cream shadow-gallery">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#EAE6DE]">
+          <h2 id="auth-modal-title" className="font-display text-xl font-semibold text-[#242321]">
             {step === 'login' && t.auth.loginTitle}
             {step === 'register' && t.auth.registerTitle}
             {step === 'verify-otp' && t.auth.otpTitle}
@@ -219,7 +217,7 @@ export function AuthModal({ isOpen, onClose, onAuthenticated }: AuthModalProps) 
             type="button"
             onClick={onClose}
             aria-label={t.auth.closeAria}
-            className="p-1.5 text-[#52525B] hover:text-[#18181B] rounded-lg hover:bg-[#EFECE5] transition-colors cursor-pointer"
+            className="p-2 text-[#5F5B54] transition-colors hover:bg-bookhaven-paper hover:text-bookhaven-ink cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -227,17 +225,18 @@ export function AuthModal({ isOpen, onClose, onAuthenticated }: AuthModalProps) 
 
         <div className="p-6">
           {step !== 'verify-otp' && (
-            <div className="grid grid-cols-2 gap-1 p-1 bg-[#EFECE5] rounded-lg mb-6">
+            <div className="mb-6 grid grid-cols-2 border-b border-bookhaven-line">
               <button
                 type="button"
                 onClick={() => {
                   resetMessages();
                   setStep('login');
                 }}
-                className={`py-2 text-sm font-medium rounded-md transition-colors cursor-pointer ${
+                aria-pressed={step === 'login'}
+                className={`border-b-2 py-3 text-sm font-semibold transition-colors cursor-pointer ${
                   step === 'login'
-                    ? 'bg-white text-[#18181B] shadow-xs'
-                    : 'text-[#52525B] hover:text-[#18181B]'
+                    ? 'border-bookhaven-forest text-bookhaven-forest'
+                    : 'border-transparent text-bookhaven-muted hover:text-bookhaven-ink'
                 }`}
               >
                 {t.auth.signInTab}
@@ -248,10 +247,11 @@ export function AuthModal({ isOpen, onClose, onAuthenticated }: AuthModalProps) 
                   resetMessages();
                   setStep('register');
                 }}
-                className={`py-2 text-sm font-medium rounded-md transition-colors cursor-pointer ${
+                aria-pressed={step === 'register'}
+                className={`border-b-2 py-3 text-sm font-semibold transition-colors cursor-pointer ${
                   step === 'register'
-                    ? 'bg-white text-[#18181B] shadow-xs'
-                    : 'text-[#52525B] hover:text-[#18181B]'
+                    ? 'border-bookhaven-forest text-bookhaven-forest'
+                    : 'border-transparent text-bookhaven-muted hover:text-bookhaven-ink'
                 }`}
               >
                 {t.auth.registerTab}
@@ -260,14 +260,14 @@ export function AuthModal({ isOpen, onClose, onAuthenticated }: AuthModalProps) 
           )}
 
           {error && (
-            <div className="mb-4 flex items-start gap-2.5 p-3 text-sm text-[#991B1B] bg-[#FEE2E2]/70 border border-[#FECACA] rounded-lg">
+            <div role="alert" className="mb-4 flex items-start gap-2.5 p-3 text-sm text-[#991B1B] bg-[#FEE2E2]/70 border border-[#FECACA] rounded-lg">
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {info && (
-            <div className="mb-4 flex items-start gap-2.5 p-3 text-sm text-[#0F5132] bg-[#DCFCE7]/60 border border-[#BBF7D0] rounded-lg">
+            <div role="status" className="mb-4 flex items-start gap-2.5 p-3 text-sm text-[#263B35] bg-[#EAE6DE]/60 border border-[#D8D2C7] rounded-lg">
               <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
               <span>{info}</span>
             </div>
@@ -276,110 +276,116 @@ export function AuthModal({ isOpen, onClose, onAuthenticated }: AuthModalProps) 
           {step === 'login' && (
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-[#18181B] mb-1.5">
+                <label htmlFor="auth-login-email" className="block text-sm font-medium text-[#242321] mb-1.5">
                   {t.auth.emailLabel}
                 </label>
                 <input
+                  id="auth-login-email"
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t.auth.emailPlaceholderLogin}
-                  className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#D4D0C7] rounded-lg focus:outline-none focus:border-[#0F5132]"
+                  className="gallery-field text-sm"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#18181B] mb-1.5">
+                <label htmlFor="auth-login-password" className="block text-sm font-medium text-[#242321] mb-1.5">
                   {t.auth.passwordLabel}
                 </label>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={t.auth.passwordPlaceholderLogin}
-                  className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#D4D0C7] rounded-lg focus:outline-none focus:border-[#0F5132]"
-                />
+                <div className="relative">
+                  <input
+                    id="auth-login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={t.auth.passwordPlaceholderLogin}
+                    className="gallery-field pr-11"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    aria-label={showPassword ? t.auth.hidePassword : t.auth.showPassword}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-bookhaven-muted hover:text-bookhaven-ink"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5132] hover:bg-[#0B3D26] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
+                className="gallery-button w-full px-4 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? t.auth.signingIn : t.auth.signInBtn}
               </button>
 
-              <div className="pt-4 border-t border-[#E5E0D8]">
-                <p className="text-xs text-[#71717A] mb-2.5">{t.auth.demoPrompt}</p>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => fillDemo('customer')}
-                    className="px-3 py-2 text-xs font-medium text-[#18181B] bg-[#F3F1EC] hover:bg-[#E7E3D8] border border-[#DED8CC] rounded-lg transition-colors cursor-pointer"
-                  >
-                    {t.auth.fillCustomer}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => fillDemo('admin')}
-                    className="px-3 py-2 text-xs font-medium text-[#18181B] bg-[#F3F1EC] hover:bg-[#E7E3D8] border border-[#DED8CC] rounded-lg transition-colors cursor-pointer"
-                  >
-                    {t.auth.fillAdmin}
-                  </button>
-                </div>
-              </div>
             </form>
           )}
 
           {step === 'register' && (
             <form onSubmit={handleRegister} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-[#18181B] mb-1.5">
+                <label htmlFor="auth-register-name" className="block text-sm font-medium text-[#242321] mb-1.5">
                   {t.auth.fullNameLabel}
                 </label>
                 <input
+                  id="auth-register-name"
                   type="text"
                   required
                   minLength={2}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={t.auth.fullNamePlaceholder}
-                  className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#D4D0C7] rounded-lg focus:outline-none focus:border-[#0F5132]"
+                  className="gallery-field text-sm"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#18181B] mb-1.5">
+                <label htmlFor="auth-register-email" className="block text-sm font-medium text-[#242321] mb-1.5">
                   {t.auth.emailLabel}
                 </label>
                 <input
+                  id="auth-register-email"
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t.auth.emailPlaceholderReg}
-                  className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#D4D0C7] rounded-lg focus:outline-none focus:border-[#0F5132]"
+                  className="gallery-field text-sm"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#18181B] mb-1.5">
+                <label htmlFor="auth-register-password" className="block text-sm font-medium text-[#242321] mb-1.5">
                   {t.auth.passwordLabel}
                 </label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={t.auth.passwordPlaceholderReg}
-                  className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#D4D0C7] rounded-lg focus:outline-none focus:border-[#0F5132]"
-                />
+                <div className="relative">
+                  <input
+                    id="auth-register-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={t.auth.passwordPlaceholderReg}
+                    className="gallery-field pr-11"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    aria-label={showPassword ? t.auth.hidePassword : t.auth.showPassword}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-bookhaven-muted hover:text-bookhaven-ink"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5132] hover:bg-[#0B3D26] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
+                className="gallery-button w-full px-4 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? t.auth.sendingOtp : t.auth.registerBtn}
               </button>
@@ -388,19 +394,19 @@ export function AuthModal({ isOpen, onClose, onAuthenticated }: AuthModalProps) 
 
           {step === 'verify-otp' && (
             <form onSubmit={handleVerifyOtp} className="space-y-5">
-              <div className="flex items-start gap-3 text-sm text-[#52525B]">
-                <Mail className="w-5 h-5 text-[#0F5132] shrink-0 mt-0.5" />
+              <div className="flex items-start gap-3 text-sm text-[#5F5B54]">
+                <Mail className="w-5 h-5 text-[#263B35] shrink-0 mt-0.5" />
                 <p>
                   {t.auth.otpPromptStart}{' '}
-                  <strong className="text-[#18181B]">{email}</strong>. {t.auth.otpPromptMid}{' '}
-                  <span className="font-mono tabular-nums font-semibold text-[#18181B]">
+                  <strong className="text-[#242321]">{email}</strong>. {t.auth.otpPromptMid}{' '}
+                  <span className="font-mono tabular-nums font-semibold text-[#242321]">
                     {formatTimer(secondsLeft)}
                   </span>
                   .
                 </p>
               </div>
 
-              <div className="grid grid-cols-6 gap-2" aria-label={t.auth.otpAria}>
+              <div className="grid grid-cols-6 gap-2" role="group" aria-label={t.auth.otpAria}>
                 {otpDigits.map((digit, idx) => (
                   <input
                     key={idx}
@@ -410,11 +416,12 @@ export function AuthModal({ isOpen, onClose, onAuthenticated }: AuthModalProps) 
                     type="text"
                     inputMode="numeric"
                     maxLength={1}
+                    aria-label={`${t.auth.otpAria} ${idx + 1}`}
                     value={digit}
                     onChange={(e) => handleOtpChange(idx, e.target.value)}
                     onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                     onPaste={handleOtpPaste}
-                    className="w-full h-12 text-center font-mono text-lg font-semibold bg-white border border-[#D4D0C7] rounded-lg focus:outline-none focus:border-[#0F5132] tabular-nums"
+                    className="gallery-field h-12 px-0 text-center font-mono text-lg font-semibold tabular-nums"
                   />
                 ))}
               </div>
@@ -422,20 +429,20 @@ export function AuthModal({ isOpen, onClose, onAuthenticated }: AuthModalProps) 
               <button
                 type="submit"
                 disabled={loading || secondsLeft === 0}
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5132] hover:bg-[#0B3D26] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
+                className="gallery-button w-full px-4 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <KeyRound className="w-4 h-4" />
                 <span>{loading ? t.auth.verifying : t.auth.verifyBtn}</span>
               </button>
 
-              <div className="flex items-center justify-between text-xs pt-2 border-t border-[#E5E0D8]">
+              <div className="flex items-center justify-between text-xs pt-2 border-t border-[#EAE6DE]">
                 <button
                   type="button"
                   onClick={() => {
                     resetMessages();
                     setStep('register');
                   }}
-                  className="text-[#52525B] hover:text-[#18181B] cursor-pointer"
+                  className="text-[#5F5B54] hover:text-[#242321] cursor-pointer"
                 >
                   {t.auth.changeEmail}
                 </button>
@@ -443,7 +450,7 @@ export function AuthModal({ isOpen, onClose, onAuthenticated }: AuthModalProps) 
                   type="button"
                   onClick={handleResendOtp}
                   disabled={loading || resendCooldown > 0}
-                  className="inline-flex items-center gap-1.5 font-medium text-[#0F5132] hover:underline disabled:text-[#71717A] disabled:no-underline cursor-pointer disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-1.5 font-medium text-[#263B35] hover:underline disabled:text-[#746F66] disabled:no-underline cursor-pointer disabled:cursor-not-allowed"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>

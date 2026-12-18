@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 540">
+  <rect width="360" height="540" fill="#dce8df"/>
+  <path d="M0 396c65-33 113-20 178 1s117 12 182-13v156H0Z" fill="#91ab8a"/>
+  <circle cx="180" cy="225" r="116" fill="#f3edda" stroke="#668174" stroke-width="2"/>
+  <circle cx="180" cy="225" r="100" fill="none" stroke="#b0a177" stroke-width="1" stroke-dasharray="2 7"/>
+  <path d="M160 290c-12-29-7-74 5-91 8-12 18-8 20 5 4-17 15-15 18-3 8 31 1 66-11 89Z" fill="#6c7463"/>
+  <ellipse cx="176" cy="301" rx="30" ry="15" fill="#6c7463"/>
+  <path d="m174 213 1-48 12 33 11-42 2 58" fill="none" stroke="#6c7463" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="187" cy="232" r="3" fill="#f3edda"/>
+  <text x="180" y="73" fill="#3c544e" font-family="Georgia,serif" font-size="13" letter-spacing="3" text-anchor="middle">LEWIS CARROLL</text>
+  <text x="180" y="417" fill="#2f4944" font-family="Georgia,serif" font-size="26" text-anchor="middle">
+    <tspan x="180">ALICE’S ADVENTURES</tspan>
+    <tspan x="180" dy="34">IN WONDERLAND</tspan>
+  </text>
+  <path d="M66 471h228" stroke="#49665a" stroke-width="1"/>
+  <text x="180" y="502" fill="#365449" font-family="Georgia,serif" font-size="11" letter-spacing="3" text-anchor="middle">A BOOKHAVEN CLASSIC</text>
+</svg>

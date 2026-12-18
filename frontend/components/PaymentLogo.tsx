@@ -64,7 +64,7 @@ export function PaymentLogo({
           src={ayapayLogo}
           alt="AYA Pay"
           referrerPolicy="no-referrer"
-          className={`${iconBox} shrink-0 object-contain bg-white border border-[#E5E0D8] p-0.5 shadow-xs`}
+          className={`${iconBox} shrink-0 object-contain bg-white border border-[#EAE6DE] p-0.5 shadow-xs`}
         />
       );
     }
@@ -76,7 +76,7 @@ export function PaymentLogo({
         role="img"
         aria-label="Cash on Delivery"
       >
-        <rect width="64" height="64" rx="14" fill="#0F5132" />
+        <rect width="64" height="64" rx="14" fill="#263B35" />
         <rect
           x="11"
           y="19"
@@ -87,7 +87,7 @@ export function PaymentLogo({
           stroke="#BBF7D0"
           strokeWidth="2"
         />
-        <circle cx="32" cy="32" r="7" fill="#0F5132" />
+        <circle cx="32" cy="32" r="7" fill="#263B35" />
         <text
           x="32"
           y="35.5"
@@ -99,8 +99,8 @@ export function PaymentLogo({
         >
           K
         </text>
-        <circle cx="17.5" cy="32" r="2" fill="#0F5132" />
-        <circle cx="46.5" cy="32" r="2" fill="#0F5132" />
+        <circle cx="17.5" cy="32" r="2" fill="#263B35" />
+        <circle cx="46.5" cy="32" r="2" fill="#263B35" />
       </svg>
     );
   };
@@ -112,7 +112,7 @@ export function PaymentLogo({
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
       {renderMark()}
-      <span className="font-semibold text-[#18181B] whitespace-nowrap">
+      <span className="font-semibold whitespace-nowrap">
         {translatePaymentLabel(method, lang)}
       </span>
     </span>

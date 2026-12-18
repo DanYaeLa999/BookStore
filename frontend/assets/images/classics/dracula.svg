@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 540">
+  <rect width="360" height="540" fill="#241d2c"/>
+  <circle cx="266" cy="153" r="70" fill="#d8c6b0"/>
+  <circle cx="292" cy="135" r="70" fill="#241d2c"/>
+  <path d="M0 360 55 311l40 44 47-71 41 61 47-83 47 67 42-51 41 49v213H0Z" fill="#382536"/>
+  <path d="M76 319v-69l23 18 23-18v94m108-52v-80l31 23 32-23v97" fill="#201a24" stroke="#b29a75" stroke-width="3"/>
+  <path d="M0 465c45-27 79-27 126 0s80 27 127 0 72-26 107-6v81H0Z" fill="#6f2637"/>
+  <path d="M66 178c16-16 29-16 45 0-16-5-29-5-45 0Zm183-28c16-16 29-16 45 0-16-5-29-5-45 0Z" fill="#241d2c"/>
+  <text x="180" y="57" fill="#e2d5c4" font-family="Georgia,serif" font-size="14" letter-spacing="4" text-anchor="middle">BRAM STOKER</text>
+  <text x="180" y="414" fill="#f1e7db" font-family="Georgia,serif" font-size="48" letter-spacing="5" text-anchor="middle">DRACULA</text>
+  <path d="M74 437h212" stroke="#c49b78" stroke-width="1"/>
+  <text x="180" y="480" fill="#e2d5c4" font-family="Georgia,serif" font-size="11" letter-spacing="3" text-anchor="middle">A BOOKHAVEN CLASSIC</text>
+</svg>

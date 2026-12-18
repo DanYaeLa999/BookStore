@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 540">
+  <rect width="360" height="540" fill="#182a2b"/>
+  <path d="M0 375 72 319l48 39 70-102 59 64 54-45 57 43v222H0Z" fill="#263c39"/>
+  <path d="m205 62-53 121h44l-35 111 97-151h-49l35-81Z" fill="#d3bd81"/>
+  <circle cx="278" cy="116" r="31" fill="#e0d7b6" opacity=".8"/>
+  <path d="M52 340h256M72 340v89m216-89v89M58 429h244" stroke="#86947c" stroke-width="3"/>
+  <text x="180" y="61" fill="#d5cba6" font-family="Georgia,serif" font-size="14" letter-spacing="4" text-anchor="middle">MARY SHELLEY</text>
+  <text x="180" y="421" fill="#f1ead7" font-family="Georgia,serif" font-size="39" text-anchor="middle">FRANKENSTEIN</text>
+  <path d="M77 444h206" stroke="#bcae83" stroke-width="1"/>
+  <text x="180" y="477" fill="#d5cba6" font-family="Georgia,serif" font-size="12" letter-spacing="3" text-anchor="middle">THE MODERN PROMETHEUS</text>
+  <text x="180" y="507" fill="#a7b2a1" font-family="Georgia,serif" font-size="11" letter-spacing="3" text-anchor="middle">A BOOKHAVEN CLASSIC</text>
+</svg>

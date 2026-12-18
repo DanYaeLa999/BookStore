@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 540">
+  <rect width="360" height="540" fill="#302b31"/>
+  <path d="M0 332h360v208H0Z" fill="#41363a"/>
+  <circle cx="273" cy="155" r="65" fill="#d9c99f" opacity=".9"/>
+  <path d="M0 285 55 232l42 35 58-82 56 94 52-57 50 42 47-49v116H0Z" fill="#51454a"/>
+  <path d="M44 344h272M70 344v72m64-72v72m64-72v72m64-72v72M52 416h263" stroke="#ba9c70" stroke-width="3"/>
+  <circle cx="179" cy="231" r="46" fill="none" stroke="#d7bb82" stroke-width="8"/>
+  <path d="m212 265 52 52" stroke="#d7bb82" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="179" cy="231" r="34" fill="#b9c9bd" opacity=".22"/>
+  <text x="180" y="57" fill="#e6d9bb" font-family="Georgia,serif" font-size="13" letter-spacing="3" text-anchor="middle">ARTHUR CONAN DOYLE</text>
+  <text x="180" y="446" fill="#f2e7d0" font-family="Georgia,serif" font-size="27" text-anchor="middle">
+    <tspan x="180">THE ADVENTURES OF</tspan>
+    <tspan x="180" dy="36">SHERLOCK HOLMES</tspan>
+  </text>
+  <text x="180" y="507" fill="#d6b982" font-family="Georgia,serif" font-size="11" letter-spacing="3" text-anchor="middle">A BOOKHAVEN CLASSIC</text>
+</svg>

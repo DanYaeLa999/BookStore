@@ -6,3 +6,28 @@ coverage/
 *.log
 .env*
 !.env.example
+# Runtime database
+data/
+
+# User uploaded files
+uploads/
+
+# Local backups
+backups/
+
+# Environment secrets
+.env
+
+# Database backups and archives
+*.archive
+*.archive.*
+*.dump
+*.bson
+
+# Local backup and temporary files
+*backup*
+*.pre-*
+backups/
+
+# Generated production bundle
+# Keep server.js tracked for now until build/deployment verification.

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 540">
+  <rect width="360" height="540" fill="#efe2ce"/>
+  <rect x="18" y="18" width="324" height="504" rx="4" fill="none" stroke="#8f4e53" stroke-width="2"/>
+  <path d="M180 64c-20 18-20 40 0 52 20-12 20-34 0-52Zm-38 15c-16 20-10 39 12 45 13-16 8-35-12-45Zm76 0c-20 10-25 29-12 45 22-6 28-25 12-45Z" fill="#a96b67"/>
+  <path d="M180 116v34m-39-26 20 24m58-24-20 24" fill="none" stroke="#7d5548" stroke-width="2"/>
+  <text x="180" y="222" fill="#4a3435" font-family="Georgia,serif" font-size="16" letter-spacing="5" text-anchor="middle">JANE AUSTEN</text>
+  <path d="M76 250h208" stroke="#a96b67" stroke-width="1"/>
+  <text x="180" y="303" fill="#47343a" font-family="Georgia,serif" font-size="35" text-anchor="middle">
+    <tspan x="180">PRIDE AND</tspan>
+    <tspan x="180" dy="43">PREJUDICE</tspan>
+  </text>
+  <path d="M76 379h208" stroke="#a96b67" stroke-width="1"/>
+  <circle cx="180" cy="425" r="22" fill="none" stroke="#8f4e53" stroke-width="2"/>
+  <path d="M168 425h24m-12-12v24" stroke="#8f4e53" stroke-width="2"/>
+  <text x="180" y="486" fill="#76534a" font-family="Georgia,serif" font-size="12" letter-spacing="3" text-anchor="middle">A BOOKHAVEN CLASSIC</text>
+</svg>

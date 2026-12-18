@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 540">
+  <rect width="360" height="540" fill="#19383d"/>
+  <circle cx="180" cy="226" r="137" fill="#254c4d" stroke="#c5a96f" stroke-width="3"/>
+  <circle cx="180" cy="226" r="113" fill="none" stroke="#9e8d65" stroke-width="1"/>
+  <circle cx="180" cy="226" r="82" fill="#1c3439" stroke="#d0b779" stroke-width="2"/>
+  <path d="M180 145v81l51 34" fill="none" stroke="#e1cf9d" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="180" cy="226" r="8" fill="#e1cf9d"/>
+  <path d="M180 86v20m0 240v20M40 226h20m240 0h20M81 127l15 15m168 168 15 15m0-198-15 15M96 310l-15 15" stroke="#d0b779" stroke-width="4"/>
+  <path d="M0 390h360" stroke="#819a87" stroke-width="2"/>
+  <text x="180" y="62" fill="#e3d8b8" font-family="Georgia,serif" font-size="14" letter-spacing="4" text-anchor="middle">H. G. WELLS</text>
+  <text x="180" y="422" fill="#f1e8ce" font-family="Georgia,serif" font-size="38" text-anchor="middle">
+    <tspan x="180">THE TIME</tspan>
+    <tspan x="180" dy="42">MACHINE</tspan>
+  </text>
+  <text x="180" y="503" fill="#d0b779" font-family="Georgia,serif" font-size="11" letter-spacing="3" text-anchor="middle">A BOOKHAVEN CLASSIC</text>
+</svg>

@@ -51,14 +51,48 @@ export async function apiRequest<T>(
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(`${API_BASE_URL}${url}`, {
-    ...options,
-    headers,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE_URL}${url}`, {
+      ...options,
+      headers,
+    });
+  } catch (networkErr) {
+    // Network error — backend down / CORS / DNS
+    const err = new Error(
+      'Cannot connect to server. Please check if backend is running.'
+    ) as Error & { status?: number; data?: Record<string, unknown> };
+    err.status = 0;
+    err.data = { originalError: (networkErr as Error).message };
+    throw err;
+  }
 
-  const data = await res.json().catch(() => ({}));
+  // Try to parse JSON — if it fails, capture the raw body for debugging
+  let data: Record<string, unknown> = {};
+  let parseFailed = false;
+  try {
+    data = await res.json();
+  } catch {
+    parseFailed = true;
+    try {
+      const rawText = await res.clone().text();
+      data = { message: rawText.slice(0, 200) };
+    } catch {
+      data = {};
+    }
+  }
+
   if (!res.ok) {
-    const err = new Error(data.message || 'Request failed') as Error & {
+    // ✅ Better fallback — include status code for debugging
+    const fallback = parseFailed
+      ? `Request failed (${res.status}) — non-JSON response from server`
+      : `Request failed (${res.status})`;
+    const message =
+      typeof data.message === 'string' && data.message.length > 0
+        ? data.message
+        : fallback;
+
+    const err = new Error(message) as Error & {
       status?: number;
       data?: Record<string, unknown>;
     };

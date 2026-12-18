@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
 import { AuthModal } from './components/AuthModal';
 import { BookDetailModal } from './components/BookDetailModal';
@@ -6,12 +6,17 @@ import { CartDrawer } from './components/CartDrawer';
 import { CheckoutPage } from './components/CheckoutPage';
 import { MyOrdersPage } from './components/MyOrdersPage';
 import { AppView, Navbar } from './components/Navbar';
-import { PaymentLogo } from './components/PaymentLogo';
+import { SiteFooter } from './components/SiteFooter';
 import { StorefrontPage } from './components/StorefrontPage';
+import { CategoriesPage } from './components/CategoriesPage';
+import { NewArrivalsPage } from './components/NewArrivalsPage';
+import { BestSellersPage } from './components/BestSellersPage';
+import { AboutPage } from './components/AboutPage';
+import { ContactPage } from './components/ContactPage';
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
 import { translatePaymentLabel } from './i18n/translations';
 import { apiRequest, getStoredToken, setStoredToken } from './lib/api';
-import { Book, CartItem, Order, User } from './types';
+import { Book, CartItem, CategorySummary, FeaturedCoupon, Order, User } from './types';
 
 const CART_KEY = 'bookhaven_cart';
 const AdminDashboard = lazy(() =>
@@ -22,16 +27,23 @@ const AdminDashboard = lazy(() =>
 
 function AppContent() {
   const { lang, t } = useLanguage();
-  const [activeView, setActiveView] = useState<AppView>('catalog');
+  const [activeView, setActiveView] = useState<AppView>('home');
   const [user, setUser] = useState<User | null>(null);
   const [books, setBooks] = useState<Book[]>([]);
+  const [wishlistBooks, setWishlistBooks] = useState<Book[]>([]);
+  const [loadingWishlist, setLoadingWishlist] = useState(false);
   const [categories, setCategories] = useState<string[]>([]);
+  const [categorySummaries, setCategorySummaries] = useState<CategorySummary[]>([]);
+  const [newArrivals, setNewArrivals] = useState<Book[]>([]);
+  const [bestSellers, setBestSellers] = useState<Book[]>([]);
+  const [featuredCoupon, setFeaturedCoupon] = useState<FeaturedCoupon | null>(null);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('newest');
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ page: 1, limit: 12, total: 0, totalPages: 1 });
   const [loadingBooks, setLoadingBooks] = useState(true);
+  const hasLoadedOnce = useRef(false);   // ✅ ပထမဆုံးအကြိမ်ပဲ skeleton ပြ
 
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -68,8 +80,20 @@ function AppContent() {
       .catch(() => setStoredToken(null));
   }, []);
 
+  // Wishlist view ရောက်ရင် API ခေါ်
+  useEffect(() => {
+    if (activeView === 'wishlist' && user) {
+      setLoadingWishlist(true);
+      apiRequest<{ books: Book[] }>('/api/auth/wishlist')
+        .then((res) => setWishlistBooks(res.books))
+        .catch(() => setWishlistBooks([]))
+        .finally(() => setLoadingWishlist(false));
+    }
+  }, [activeView, user]);
+
   const fetchBooks = useCallback(async () => {
-    setLoadingBooks(true);
+    // ✅ ပထမဆုံးအကြိမ်ပဲ skeleton ပြ — refetch တိုင်း မပြ
+    if (!hasLoadedOnce.current) setLoadingBooks(true);
     try {
       const params = new URLSearchParams();
       if (searchQuery.trim()) params.set('q', searchQuery.trim());
@@ -81,11 +105,20 @@ function AppContent() {
       const res = await apiRequest<{
         books: Book[];
         categories: string[];
+        categorySummaries?: CategorySummary[];
+        newArrivals?: Book[];
+        bestSellers?: Book[];
+        featuredCoupon?: FeaturedCoupon | null;
         pagination: { page: number; limit: number; total: number; totalPages: number };
       }>(`/api/books?${params.toString()}`);
       setBooks(res.books);
       setCategories(res.categories);
+      setCategorySummaries(res.categorySummaries || []);
+      setNewArrivals(res.newArrivals || []);
+      setBestSellers(res.bestSellers || []);
+      setFeaturedCoupon(res.featuredCoupon || null);
       setPagination(res.pagination);
+      hasLoadedOnce.current = true;   // ✅ ပြီးရင် mark — နောက်တစ်ခါ skeleton မပြ
     } catch (err) {
       console.error('Failed to fetch books:', err);
     } finally {
@@ -93,14 +126,16 @@ function AppContent() {
     }
   }, [searchQuery, selectedCategory, sortBy, page]);
 
+  // ✅ page က 1 ဖြစ်ပြီးသားဆိုရင် မခေါ်ဘူး — ၂ ခါ fetch ဖြစ်တာ ကာကွယ်
   useEffect(() => {
-    setPage(1);
+    setPage((p) => (p === 1 ? p : 1));
   }, [searchQuery, selectedCategory, sortBy]);
 
+  // ✅ debounce 350ms — search ရိုက်တိုင်း refetch ၅ ခါ မလုပ်အောင်
   useEffect(() => {
     const handle = window.setTimeout(() => {
       fetchBooks();
-    }, 150);
+    }, 350);
     return () => window.clearTimeout(handle);
   }, [fetchBooks]);
 
@@ -141,6 +176,38 @@ function AppContent() {
     }
   };
 
+  const handleSearchFocus = () => {
+    if (activeView !== 'catalog') {
+      setActiveView('catalog');
+      window.setTimeout(() => {
+        document.getElementById('catalog-search')?.focus();
+      }, 0);
+      return;
+    }
+    document.getElementById('catalog-search')?.focus();
+    document.getElementById('catalog-grid')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const handleCategorySelect = (category: string) => {
+    setActiveView('catalog');
+    setSelectedCategory(category);
+    setSearchQuery('');
+    setPage(1);
+    window.setTimeout(() => {
+      document.getElementById('catalog-grid')?.scrollIntoView({ behavior: 'smooth' });
+    }, 0);
+  };
+
+  const handleSearchChange = (query: string) => {
+    setSearchQuery(query);
+    setPage(1);
+  };
+
+  const handleSortChange = (sort: string) => {
+    setSortBy(sort);
+    setPage(1);
+  };
+
   const handleLogout = () => {
     setStoredToken(null);
     setUser(null);
@@ -168,7 +235,7 @@ function AppContent() {
   const totalCartItems = cart.reduce((sum, i) => sum + i.qty, 0);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-[#18181B]">
+    <div id="top" className="min-h-screen flex flex-col bg-bookhaven-cream text-bookhaven-ink">
       <Navbar
         activeView={activeView}
         onNavigate={(view) => {
@@ -183,23 +250,49 @@ function AppContent() {
         user={user}
         onOpenAuth={() => setIsAuthOpen(true)}
         onLogout={handleLogout}
+        onFocusSearch={handleSearchFocus}
       />
 
-      <main className="flex-1">
-        {(activeView === 'catalog' || activeView === 'wishlist') && (
+      <div className="flex-1">
+        {(activeView === 'home' || activeView === 'catalog' || activeView === 'wishlist') && (
           <StorefrontPage
-            books={books}
+            books={activeView === 'wishlist' ? wishlistBooks : books}
+            loading={activeView === 'wishlist' ? loadingWishlist : loadingBooks}
             categories={categories}
+            categorySummaries={categorySummaries}
+            newArrivals={newArrivals}
+            bestSellers={bestSellers}
+            featuredCoupon={featuredCoupon}
             selectedCategory={selectedCategory}
-            onSelectCategory={setSelectedCategory}
+            onSelectCategory={handleCategorySelect}
             searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
+            onSearchChange={handleSearchChange}
             sortBy={sortBy}
-            onSortChange={setSortBy}
+            onSortChange={handleSortChange}
             pagination={pagination}
             onPageChange={setPage}
-            loading={loadingBooks}
+            homeOnly={activeView === 'home'}
             wishlistOnly={activeView === 'wishlist'}
+            user={user}
+            onSelectBook={(book) => setSelectedBook(book)}
+            onAddToCart={handleAddToCart}
+            onToggleWishlist={handleToggleWishlist}
+            onOpenAuth={() => setIsAuthOpen(true)}
+            onNavigateToCatalog={() => setActiveView('catalog')}
+          />
+        )}
+
+        {activeView === 'categories' && (
+          <CategoriesPage
+            categories={categories}
+            categorySummaries={categorySummaries}
+            onSelectCategory={handleCategorySelect}
+          />
+        )}
+
+        {activeView === 'new-arrivals' && (
+          <NewArrivalsPage
+            books={newArrivals}
             user={user}
             onSelectBook={(book) => setSelectedBook(book)}
             onAddToCart={handleAddToCart}
@@ -207,6 +300,21 @@ function AppContent() {
             onOpenAuth={() => setIsAuthOpen(true)}
           />
         )}
+
+        {activeView === 'best-sellers' && (
+          <BestSellersPage
+            books={bestSellers}
+            user={user}
+            onSelectBook={(book) => setSelectedBook(book)}
+            onAddToCart={handleAddToCart}
+            onToggleWishlist={handleToggleWishlist}
+            onOpenAuth={() => setIsAuthOpen(true)}
+          />
+        )}
+
+        {activeView === 'about' && <AboutPage />}
+
+        {activeView === 'contact' && <ContactPage />}
 
         {activeView === 'checkout' && (
           <CheckoutPage
@@ -253,27 +361,16 @@ function AppContent() {
             <AdminDashboard onCatalogUpdated={fetchBooks} />
           </Suspense>
         )}
-      </main>
+      </div>
 
-      <footer className="border-t border-[#E5E0D8] bg-[#F3F1EC] mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#52525B]">
-          <div>
-            <span className="font-display text-base font-bold text-[#18181B]">BookHaven</span>
-            <span className="mx-2" aria-hidden="true">·</span>
-            <span>{t.footer.address}</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <PaymentLogo method="KBZPay" size="xs" showLabel />
-              <PaymentLogo method="WaveMoney" size="xs" showLabel />
-              <PaymentLogo method="AYAPay" size="xs" showLabel />
-              <PaymentLogo method="CashOnDelivery" size="xs" showLabel />
-            </div>
-            <span aria-hidden="true">·</span>
-            <span>{t.footer.copyright(new Date().getFullYear())}</span>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter
+        categories={categories}
+        onSelectCategory={handleCategorySelect}
+        onNavigate={(view) => {
+          setActiveView(view);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
 
       {/* Modals & Slide-Over Drawers */}
       <BookDetailModal

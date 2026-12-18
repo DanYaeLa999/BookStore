@@ -34,7 +34,7 @@ function StatusBadge({ status }: { status: OrderStatus }) {
       icon: <Clock className="w-3.5 h-3.5" />,
     },
     Processing: {
-      color: 'text-[#0F5132] bg-[#DCFCE7]/70 border-[#BBF7D0]',
+      color: 'text-[#263B35] bg-[#EAE6DE]/70 border-[#D8D2C7]',
       icon: <CheckCircle2 className="w-3.5 h-3.5" />,
     },
     Shipped: {
@@ -42,7 +42,7 @@ function StatusBadge({ status }: { status: OrderStatus }) {
       icon: <Truck className="w-3.5 h-3.5" />,
     },
     Delivered: {
-      color: 'text-[#15803D] bg-[#DCFCE7]/80 border-[#86EFAC]',
+      color: 'text-[#15803D] bg-[#EAE6DE]/80 border-[#86EFAC]',
       icon: <PackageCheck className="w-3.5 h-3.5" />,
     },
     Cancelled: {
@@ -160,13 +160,13 @@ export function MyOrdersPage({
 
   if (!user) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-20 text-center">
-        <h1 className="font-display text-3xl font-bold text-[#18181B]">{t.orders.guestTitle}</h1>
-        <p className="mt-2 text-sm text-[#52525B]">{t.orders.guestSub}</p>
+      <div className="mx-auto max-w-3xl px-4 py-24 text-center">
+        <h1 className="font-display text-3xl font-bold text-[#242321]">{t.orders.guestTitle}</h1>
+        <p className="mt-2 text-sm text-[#5F5B54]">{t.orders.guestSub}</p>
         <button
           type="button"
           onClick={onOpenAuth}
-          className="mt-6 px-5 py-2.5 text-sm font-semibold text-white bg-[#0F5132] hover:bg-[#0B3D26] rounded-lg cursor-pointer"
+          className="gallery-button mt-6 px-5"
         >
           {t.orders.guestBtn}
         </button>
@@ -175,81 +175,113 @@ export function MyOrdersPage({
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div className="mb-8 pb-5 border-b border-[#E5E0D8] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div className="bh-container max-w-5xl py-12 sm:py-16">
+      <section className="mb-8 grid gap-5 border-y border-bookhaven-line bg-white px-5 py-6 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:items-center sm:px-7">
+        <div className="flex min-w-0 items-center gap-4">
+          <div
+            aria-hidden="true"
+            className="flex h-12 w-12 shrink-0 items-center justify-center border border-bookhaven-gold/50 bg-bookhaven-forest font-display text-lg font-semibold text-bookhaven-cream"
+          >
+            {user.name.trim().charAt(0).toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <p className="bh-eyebrow">{t.orders.profileHeading}</p>
+            <p className="mt-1 truncate font-display text-xl font-semibold text-bookhaven-ink">
+              {user.name}
+            </p>
+            <p className="mt-1 break-all text-sm text-bookhaven-muted">{user.email}</p>
+          </div>
+        </div>
+        {user.shippingAddress && (
+          <div className="border-t border-bookhaven-line pt-4 text-sm sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
+            <p className="text-xs font-semibold uppercase tracking-wide text-bookhaven-muted">
+              {t.orders.profileAddress}
+            </p>
+            <p className="mt-2 font-medium text-bookhaven-ink">
+              {user.shippingAddress.fullName}
+            </p>
+            <p className="mt-1 leading-6 text-bookhaven-muted">
+              {user.shippingAddress.streetAddress}, {user.shippingAddress.township},{' '}
+              {user.shippingAddress.city} {user.shippingAddress.postalCode}
+            </p>
+          </div>
+        )}
+      </section>
+      <div className="mb-8 flex flex-col justify-between gap-4 border-b border-bookhaven-line pb-6 sm:flex-row sm:items-end">
         <div>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#18181B]">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#242321]">
             {t.orders.title}
           </h1>
-          <p className="mt-1 text-sm text-[#52525B]">{t.orders.subtitle}</p>
+          <p className="mt-1 text-sm text-[#5F5B54]">{t.orders.subtitle}</p>
         </div>
         <button
           type="button"
           onClick={fetchOrders}
-          className="px-4 py-2 text-xs font-medium text-[#18181B] bg-[#EFECE5] hover:bg-[#E4DFD4] rounded-lg whitespace-nowrap cursor-pointer"
+          className="gallery-button gallery-button-secondary px-4 text-xs"
         >
           {t.orders.refresh}
         </button>
       </div>
 
       {error && (
-        <div className="mb-6 p-4 text-sm text-[#991B1B] bg-[#FEE2E2]/70 border border-[#FECACA] rounded-lg">
+        <div role="alert" className="mb-6 p-4 text-sm text-[#991B1B] bg-[#FEE2E2]/70 border border-[#FECACA] rounded-lg">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="space-y-4">
+        <div className="space-y-4" role="status" aria-live="polite">
+          <span className="sr-only">{t.orders.loading}</span>
           {[1, 2].map((i) => (
-            <div key={i} className="h-44 bg-[#EFECE5] animate-pulse rounded-xl" />
+            <div key={i} className="h-44 bg-[#EAE6DE] animate-pulse rounded-sm" />
           ))}
         </div>
       ) : orders.length === 0 ? (
-        <div className="bg-white border border-[#E5E0D8] rounded-xl p-12 text-center">
-          <p className="font-display text-xl text-[#18181B]">{t.orders.emptyTitle}</p>
-          <p className="mt-1 text-sm text-[#71717A]">{t.orders.emptySub}</p>
+        <div className="border-y border-bookhaven-line bg-white px-6 py-16 text-center">
+          <p className="font-display text-xl text-[#242321]">{t.orders.emptyTitle}</p>
+          <p className="mt-1 text-sm text-[#746F66]">{t.orders.emptySub}</p>
         </div>
       ) : (
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#71717A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#746F66] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t.orders.searchPlaceholder}
                 aria-label={t.orders.searchAria}
-                className="w-full pl-10 pr-9 py-2.5 text-sm bg-white border border-[#D4D0C7] rounded-lg focus:outline-none focus:border-[#0F5132] text-[#18181B] placeholder:text-[#71717A]"
+                className="gallery-field py-3 pl-10 pr-9 text-sm"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label={t.orders.clearSearchAria}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#71717A] hover:text-[#18181B] rounded cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#746F66] hover:text-[#242321] rounded cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               )}
             </div>
             {searchQuery.trim() && (
-              <p className="text-xs text-[#52525B] tabular-nums whitespace-nowrap">
+              <p className="text-xs text-[#5F5B54] tabular-nums whitespace-nowrap">
                 {t.orders.searchCount(filteredOrders.length, orders.length)}
               </p>
             )}
           </div>
 
           {filteredOrders.length === 0 ? (
-            <div className="bg-white border border-[#E5E0D8] rounded-xl p-10 text-center">
-              <p className="font-display text-xl text-[#18181B]">{t.orders.noMatchTitle}</p>
-              <p className="mt-1 text-sm text-[#71717A]">
+            <div className="border-y border-bookhaven-line bg-white px-6 py-14 text-center">
+              <p className="font-display text-xl text-[#242321]">{t.orders.noMatchTitle}</p>
+              <p className="mt-1 text-sm text-[#746F66]">
                 {t.orders.noMatchSub(searchQuery.trim())}
               </p>
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="mt-5 px-4 py-2 text-xs font-semibold text-[#18181B] bg-[#EFECE5] hover:bg-[#E4DFD4] rounded-lg cursor-pointer"
+                className="mt-5 px-4 py-2 text-xs font-semibold text-[#242321] bg-[#EAE6DE] hover:bg-[#D8D2C7] rounded-lg cursor-pointer"
               >
                 {t.orders.clearSearchBtn}
               </button>
@@ -262,23 +294,23 @@ export function MyOrdersPage({
             return (
               <article
                 key={order._id}
-                className={`bg-white border rounded-xl overflow-hidden ${
-                  isHighlighted ? 'border-[#0F5132] ring-1 ring-[#0F5132]' : 'border-[#E5E0D8]'
+                className={`overflow-hidden border bg-white ${
+                  isHighlighted ? 'border-bookhaven-forest ring-1 ring-bookhaven-forest' : 'border-bookhaven-line'
                 }`}
               >
                 {/* Order Header */}
-                <div className="px-6 py-4 bg-[#FAF9F6] border-b border-[#E5E0D8] flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-bookhaven-line bg-bookhaven-paper px-4 py-4 sm:px-6">
                   <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
-                    <span className="font-mono font-semibold text-[#18181B]">
+                    <span className="font-mono font-semibold text-[#242321]">
                       {order.orderNumber}
                     </span>
-                    <span className="text-xs text-[#71717A]">
+                    <span className="text-xs text-[#746F66]">
                       {t.orders.placedOn(formatDateTime(order.createdAt))}
                     </span>
-                    <span className="inline-flex items-center gap-2 text-xs font-medium text-[#3F3F46]">
+                    <span className="inline-flex items-center gap-2 text-xs font-medium text-[#5B574F]">
                       <PaymentLogo method={order.paymentMethod} size="xs" showLabel />
                       {order.paymentDetails.transactionId && (
-                        <span className="font-mono text-[#71717A]">
+                        <span className="font-mono text-[#746F66]">
                           · {t.orders.txnPrefix} {order.paymentDetails.transactionId}
                         </span>
                       )}
@@ -322,7 +354,7 @@ export function MyOrdersPage({
                 )}
 
                 {order.paymentDetails.verificationStatus === 'Approved' && (
-                  <div className="px-6 py-2.5 bg-[#DCFCE7]/45 border-b border-[#BBF7D0] flex flex-wrap items-center justify-between gap-2 sm:gap-4 text-xs text-[#0F5132]">
+                  <div className="px-6 py-2.5 bg-[#EAE6DE]/45 border-b border-[#D8D2C7] flex flex-wrap items-center justify-between gap-2 sm:gap-4 text-xs text-[#263B35]">
                     <span>
                       {t.orders.approvedMsg(
                         order.paymentDetails.verifiedAt
@@ -344,11 +376,11 @@ export function MyOrdersPage({
                 )}
 
                 {/* Order Items & Footer */}
-                <div className="p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+                <div className="grid grid-cols-1 items-start gap-6 p-4 sm:p-6 md:grid-cols-12">
                   <div className="md:col-span-8 space-y-3">
                     {order.orderItems.map((item, idx) => (
                       <div key={idx} className="flex items-center gap-3.5">
-                        <div className="w-12 h-16 rounded overflow-hidden border border-[#E5E0D8] shrink-0">
+                        <div className="h-16 w-12 shrink-0 overflow-hidden border border-bookhaven-line">
                           <BookCover
                             src={item.coverImageUrl}
                             title={item.title}
@@ -356,23 +388,23 @@ export function MyOrdersPage({
                           />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold text-[#18181B] truncate">
+                          <p className="text-sm font-semibold text-[#242321] truncate">
                             {item.title}
                           </p>
-                          <p className="text-xs text-[#71717A] tabular-nums">
+                          <p className="text-xs text-[#746F66] tabular-nums">
                             {item.author} · {t.orders.qty} {item.qty} × {formatMMK(item.price, lang)}
                           </p>
                         </div>
-                        <div className="font-mono text-sm font-semibold text-[#18181B] tabular-nums">
+                        <div className="font-mono text-sm font-semibold text-[#242321] tabular-nums">
                           {formatMMK(item.price * item.qty, lang)}
                         </div>
                       </div>
                     ))}
                   </div>
 
-                  <div className="md:col-span-4 md:border-l md:border-[#EFECE5] md:pl-6 space-y-3 text-sm">
-                    <div className="text-xs text-[#52525B] space-y-0.5">
-                      <div className="font-semibold text-[#18181B]">
+                  <div className="space-y-3 border-t border-[#EAE6DE] pt-5 text-sm md:col-span-4 md:border-l md:border-t-0 md:pl-6 md:pt-0">
+                    <div className="text-xs text-[#5F5B54] space-y-0.5">
+                      <div className="font-semibold text-[#242321]">
                         {order.shippingAddress.fullName}
                       </div>
                       <div>{order.shippingAddress.phone}</div>
@@ -384,22 +416,22 @@ export function MyOrdersPage({
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-[#EFECE5] space-y-1 text-xs">
+                    <div className="pt-3 border-t border-[#EAE6DE] space-y-1 text-xs">
                       {order.discountAmount > 0 && (
-                        <div className="flex justify-between text-[#0F5132]">
+                        <div className="flex justify-between text-[#263B35]">
                           <span>{t.orders.discount(order.couponCode)}</span>
                           <span className="font-mono tabular-nums">
                             - {formatMMK(order.discountAmount, lang)}
                           </span>
                         </div>
                       )}
-                      <div className="flex justify-between text-[#52525B]">
+                      <div className="flex justify-between text-[#5F5B54]">
                         <span>{t.orders.delivery}</span>
                         <span className="font-mono tabular-nums">
                           {order.deliveryFee === 0 ? t.orders.free : formatMMK(order.deliveryFee, lang)}
                         </span>
                       </div>
-                      <div className="flex justify-between text-sm font-semibold text-[#18181B] pt-1">
+                      <div className="flex justify-between text-sm font-semibold text-[#242321] pt-1">
                         <span>{t.orders.totalPaid(order.isPaid)}</span>
                         <span className="font-mono tabular-nums">
                           {formatMMK(order.totalPrice, lang)}
@@ -413,12 +445,12 @@ export function MyOrdersPage({
                         disabled={downloadingReceiptId !== null}
                         aria-busy={downloadingReceiptId === order._id}
                         onClick={() => handleDownloadReceipt(order)}
-                        className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold text-[#18181B] bg-[#F3F1EC] hover:bg-[#E7E3D8] border border-[#DED8CC] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                        className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold text-[#242321] bg-[#EAE6DE] hover:bg-[#E7E3D8] border border-[#D8D2C7] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
                       >
                         {downloadingReceiptId === order._id ? (
-                          <LoaderCircle className="w-3.5 h-3.5 text-[#0F5132] animate-spin" />
+                          <LoaderCircle className="w-3.5 h-3.5 text-[#263B35] animate-spin" />
                         ) : (
-                          <Download className="w-3.5 h-3.5 text-[#0F5132]" />
+                          <Download className="w-3.5 h-3.5 text-[#263B35]" />
                         )}
                         <span>{t.orders.downloadPdf}</span>
                       </button>
@@ -436,9 +468,9 @@ export function MyOrdersPage({
                     </div>
 
                     {order.trackingNumber && (
-                      <div className="pt-3 border-t border-[#EFECE5] text-xs">
-                        <div className="font-semibold text-[#18181B]">Shipment Tracking</div>
-                        <div className="mt-1 text-[#52525B]">
+                      <div className="pt-3 border-t border-[#EAE6DE] text-xs">
+                        <div className="font-semibold text-[#242321]">{t.orders.trackingHeading}</div>
+                        <div className="mt-1 text-[#5F5B54]">
                           {order.carrier && <span>{order.carrier}: </span>}
                           <span className="font-mono">{order.trackingNumber}</span>
                         </div>
@@ -460,15 +492,21 @@ export function MyOrdersPage({
           onClick={() => setSlipModalUrl(null)}
         >
           <div
-            className="max-w-md w-full bg-white rounded-xl overflow-hidden shadow-2xl"
+            className="max-w-md w-full bg-white rounded-sm overflow-hidden shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="payment-slip-title"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#E5E0D8]">
-              <span className="text-sm font-semibold text-[#18181B]">{t.orders.lightboxTitle}</span>
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[#EAE6DE]">
+              <h2 id="payment-slip-title" className="text-sm font-semibold text-[#242321]">
+                {t.orders.lightboxTitle}
+              </h2>
               <button
                 type="button"
                 onClick={() => setSlipModalUrl(null)}
-                className="p-1 text-[#52525B] hover:text-[#18181B] cursor-pointer"
+                aria-label={t.orders.closeSlipAria}
+                className="p-1 text-[#5F5B54] hover:text-[#242321] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -477,7 +515,7 @@ export function MyOrdersPage({
               <img
                 src={slipModalUrl}
                 alt="Customer payment slip"
-                className="max-h-[70vh] object-contain rounded border border-[#E5E0D8]"
+                className="max-h-[70vh] object-contain rounded border border-[#EAE6DE]"
               />
             </div>
           </div>

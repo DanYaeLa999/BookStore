@@ -35,16 +35,28 @@ export interface Book {
   isbn: string;
   description: string;
   price: number;
+  originalPrice?: number;
   stockCount: number;
   category: string;
   coverImageUrl: string;
   publisher: string;
   language: string;
-  pages: number;
+  pages: number | null;
   reviews: Review[];
   rating: number;
   numReviews: number;
   createdAt: string;
+}
+
+export interface CategorySummary {
+  name: string;
+  count: number;
+  coverImageUrl: string;
+}
+
+export interface FeaturedCoupon {
+  code: string;
+  discountPercentage: number;
 }
 
 export interface CartItem {
@@ -133,4 +145,36 @@ export interface AdminAnalytics {
     count: number;
     volume: number;
   }>;
+}
+
+export interface BookCatalogCandidate {
+  providerId: string;
+  title: string;
+  authors: string[];
+  isbn10?: string;
+  isbn13?: string;
+  publisher?: string;
+  publishedDate?: string;
+  description?: string;
+  pageCount?: number;
+  language?: string;
+  categories: string[];
+  coverImageUrl: string | null;
+  duplicate: {
+    by: 'isbn' | 'title-author';
+    book: Pick<Book, 'title' | 'author' | 'isbn'>;
+  } | null;
+  canImport: boolean;
+}
+
+export interface ContactMessage {
+  _id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  isRead: boolean;
+  readAt?: string;
+  createdAt: string;
+  updatedAt: string;
 }
